@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>hoyoung의 스마트홈 대시보드</title>
+  
+  <!-- Plus Jakarta Sans & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --primary: #006c4d;
+      --primary-container: #3eb489;
+      --on-primary: #ffffff;
+      --on-primary-container: #00402d;
+      --background: #f7f9fb;
+      --surface: #f7f9fb;
+      --surface-dim: #d8dadc;
+      --surface-container-lowest: #ffffff;
+      --surface-container-low: #f2f4f6;
+      --surface-container: #eceef0;
+      --surface-container-high: #e6e8ea;
+      --surface-container-highest: #e0e3e5;
+      
+      --on-surface: #191c1e;
+      --on-surface-variant: #3d4943;
+      --outline: #6d7a72;
+      --outline-variant: #bccac1;
+      
+      --glass-bg: rgba(255, 255, 255, 0.7);
+      --glass-border: rgba(255, 255, 255, 0.4);
+      --glass-bg-hover: rgba(255, 255, 255, 0.85);
+      
+      --status-online: #10b981;
+      --status-warning: #f59e0b;
+      --status-error: #ba1a1a;
+      
+      --font-ui: 'Plus Jakarta Sans', sans-serif;
+      --font-code: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font-ui);
+      background: linear-gradient(135deg, #e8f5e9 0%, #eceff1 100%);
+      color: var(--on-surface);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Mobile Container Layout */
+    .phone-container {
+      width: 100%;
+      max-width: 480px;
+      height: 100vh;
+      background-color: var(--background);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.08);
+      overflow: hidden;
+    }
+
+    @media (min-width: 481px) {
+      .phone-container {
+        height: 850px;
+        border-radius: 40px;
+        border: 8px solid #2d3133;
+      }
+    }
+
+    /* Background Blur Blobs for Signature Glassmorphic Depth */
+    .bg-blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(40px);
+      z-index: 1;
+      pointer-events: none;
+    }
+    .bg-blob-1 {
+      top: 15%;
+      left: -15%;
+      width: 240px;
+      height: 240px;
+      background: radial-gradient(circle, rgba(134, 248, 200, 0.3) 0%, rgba(134, 248, 200, 0) 70%);
+    }
+    .bg-blob-2 {
+      bottom: 25%;
+      right: -20%;
+      width: 280px;
+      height: 280px;
+      background: radial-gradient(circle, rgba(214, 224, 243, 0.4) 0%, rgba(214, 224, 243, 0) 70%);
+    }
+
+    /* Connection Overlay (Modal) */
+    .connection-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(247, 249, 251, 0.7);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      z-index: 100;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      transition: opacity 0.5s ease, visibility 0.5s;
+    }
+
+    .connection-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .overlay-card {
+      width: 100%;
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 24px;
+      padding: 35px 25px;
+      text-align: center;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.05);
+      border: 1px solid var(--glass-border);
+    }
+
+    .overlay-icon {
+      width: 80px;
+      height: 80px;
+      margin: 0 auto 20px;
+      background: rgba(62, 180, 137, 0.1);
+      border-radius: 50%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 32px;
+      color: var(--primary);
+    }
+
+    .overlay-card h2 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      letter-spacing: -0.02em;
+    }
+
+    .overlay-card p {
+      font-size: 0.9rem;
+      color: var(--on-surface-variant);
+      margin-bottom: 25px;
+      line-height: 1.5;
+    }
+
+    .btn-connect {
+      width: 100%;
+      padding: 16px;
+      border-radius: 16px;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border: none;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 14px 0 rgba(62, 180, 137, 0.3);
+      transition: all 0.2s ease;
+    }
+
+    .btn-connect:hover {
+      background: #4ec297;
+      box-shadow: 0 6px 18px 0 rgba(62, 180, 137, 0.4);
+    }
+
+    .btn-connect:active {
+      transform: scale(0.98);
+      background: #36a47c;
+    }
+
+    .overlay-status {
+      display: block;
+      margin-top: 15px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--on-surface-variant);
+    }
+
+    /* Main Content Wrapper */
+    .app-content {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      padding-bottom: 100px; /* Space for floating bottom navigation */
+      transition: filter 0.4s ease;
+      z-index: 2;
+    }
+
+    .app-content.blurred {
+      filter: blur(8px);
+      pointer-events: none;
+    }
+
+    /* App Header */
+    header {
+      padding: 20px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--surface-container-high);
+      z-index: 10;
+      background: rgba(247, 249, 251, 0.5);
+      backdrop-filter: blur(8px);
+    }
+
+    .logo-area h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .logo-area span {
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+      font-weight: 500;
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 50px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.02);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .status-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--status-warning);
+    }
+
+    .status-badge.connected .status-indicator {
+      background-color: var(--status-online);
+      box-shadow: 0 0 8px var(--status-online);
+    }
+
+    .status-badge.disconnected .status-indicator {
+      background-color: var(--status-error);
+      box-shadow: 0 0 8px var(--status-error);
+    }
+
+    /* Scrollable View Area */
+    .views-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      z-index: 5;
+    }
+
+    .view {
+      display: none;
+      animation: fadeSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Glassmorphic Cards */
+    .card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 10px 25px -5px rgba(62, 180, 137, 0.04);
+    }
+
+    .card-title {
+      font-family: var(--font-ui);
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Grid layout for Dashboard */
+    .sensor-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .sensor-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
+      padding: 20px 15px;
+      text-align: center;
+      box-shadow: 0 10px 25px -5px rgba(62, 180, 137, 0.04);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .sensor-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px -5px rgba(62, 180, 137, 0.08);
+    }
+
+    .sensor-icon {
+      font-size: 24px;
+      margin-bottom: 8px;
+    }
+
+    .sensor-value {
+      font-family: var(--font-code);
+      font-size: 2rem;
+      font-weight: 600;
+      letter-spacing: -0.05em;
+      color: var(--on-surface);
+      margin-bottom: 4px;
+    }
+
+    .sensor-unit {
+      font-family: var(--font-ui);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+      font-weight: 500;
+    }
+
+    .sensor-full-width {
+      grid-column: span 2;
+    }
+
+    /* Action Buttons (Glassmorphic) */
+    .btn-action {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      cursor: pointer;
+      color: var(--on-surface);
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.02);
+    }
+
+    .btn-action:hover {
+      background: var(--glass-bg-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.04);
+    }
+
+    .btn-action:active {
+      transform: translateY(1px);
+      background: rgba(255, 255, 255, 0.5);
+    }
+
+    .btn-refresh {
+      padding: 8px 14px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      gap: 6px;
+      border-radius: 12px;
+    }
+
+    .btn-control {
+      width: 100%;
+      padding: 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      gap: 8px;
+    }
+
+    /* Highlight Active Control State */
+    .btn-control.active-on {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: transparent;
+      box-shadow: 0 4px 14px 0 rgba(62, 180, 137, 0.25);
+    }
+
+    .button-group {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .button-group-title {
+      grid-column: span 2;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--on-surface-variant);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Sunken Terminal Style (Level 0 Inset) */
+    .terminal-container {
+      background: #1f2937; /* Dark Slate background */
+      box-shadow: inset 2px 2px 8px rgba(0, 0, 0, 0.15);
+      border-radius: 16px;
+      padding: 18px;
+      height: 250px;
+      overflow-y: auto;
+      font-family: var(--font-code);
+      font-size: 0.8rem;
+      line-height: 1.6;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      border: 1px solid rgba(0, 0, 0, 0.2);
+    }
+
+    .log-line {
+      display: flex;
+      gap: 8px;
+    }
+
+    .log-time {
+      color: #9ca3af;
+      flex-shrink: 0;
+    }
+
+    .log-type {
+      font-weight: 600;
+      width: 28px;
+      flex-shrink: 0;
+    }
+
+    .log-type.tx { color: var(--primary-container); }
+    .log-type.rx { color: var(--status-warning); }
+    .log-type.sys { color: #9ca3af; }
+    .log-type.err { color: #ef4444; }
+
+    .log-msg {
+      color: #f3f4f6;
+      word-break: break-all;
+    }
+
+    /* Floating Tab Bar */
+    .tab-bar {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      right: 20px;
+      height: 70px;
+      background: rgba(255, 255, 255, 0.75);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+      z-index: 80;
+    }
+
+    .tab-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      height: 100%;
+      border: none;
+      background: transparent;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      gap: 4px;
+      position: relative;
+      transition: color 0.2s ease;
+    }
+
+    .tab-icon {
+      font-size: 20px;
+      transition: transform 0.2s;
+    }
+
+    .tab-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+
+    .tab-item.active {
+      color: var(--primary);
+    }
+
+    /* Tiny Active Dot Indicator Underneath active icon */
+    .tab-item.active::after {
+      content: '';
+      position: absolute;
+      bottom: 8px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background-color: var(--primary);
+      box-shadow: 0 0 6px var(--primary);
+    }
+
+    /* Status Banner */
+    .status-banner {
+      display: flex;
+      justify-content: space-around;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      padding: 15px;
+      border-radius: 16px;
+      margin-bottom: 20px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--on-surface-variant);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.02);
+    }
+
+    .status-banner-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-banner-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--surface-dim);
+    }
+
+    .status-banner-indicator.active {
+      background-color: var(--primary-container);
+      box-shadow: 0 0 8px var(--primary-container);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="phone-container">
+    <!-- Blur blobs for background depth -->
+    <div class="bg-blob bg-blob-1"></div>
+    <div class="bg-blob bg-blob-2"></div>
+
+    <!-- Connection Overlay -->
+    <div class="connection-overlay" id="connectionOverlay">
+      <div class="overlay-card">
+        <div class="overlay-icon">📡</div>
+        <h2>스마트홈 연결</h2>
+        <p>본 기기 대시보드는 블루투스 통신을 사용합니다. 아래 버튼을 눌러 기기(<code>ESP_mhy</code>)를 검색하고 연결해 주세요.</p>
+        <button class="btn-connect" onclick="connectBLE()">블루투스 연결 시작</button>
+        <span class="overlay-status" id="overlayStatus">대기 중</span>
+        
+        <label style="display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 0.8rem; color: var(--on-surface-variant); margin-top: 18px; cursor: pointer;">
+          <input type="checkbox" id="scanAllCheckbox" style="cursor: pointer;"> 필터 없이 모든 블루투스 기기 검색
+        </label>
+        
+        <div style="margin-top: 25px; text-align: left; font-size: 0.78rem; color: var(--on-surface-variant); line-height: 1.5; border-top: 1px solid rgba(0,0,0,0.05); padding-top: 15px;">
+          <strong>💡 연결이 안 되나요?</strong>
+          <ul style="margin-left: 15px; margin-top: 5px;">
+            <li style="color: var(--status-error); font-weight: 600; list-style-type: none; margin-left: -15px; margin-bottom: 5px;">🍏 Mac(맥북/아이맥) 사용자 필수 확인:</li>
+            <li style="list-style-type: square; margin-bottom: 8px;">
+              Mac의 <strong>시스템 설정 ➡️ 개인정보 보호 및 보안 ➡️ 블루투스(Bluetooth)</strong> 메뉴에서 <strong>Google Chrome</strong>(또는 사용 중인 브라우저)의 권한이 켜져(ON) 있는지 꼭 확인하세요! (꺼져 있으면 블루투스 기기 목록이 완전히 비어 있게 됩니다.)
+            </li>
+            <li style="list-style-type: square; margin-bottom: 8px;">
+              <strong>기기명 캐시 우회법 (추천)</strong>: Mac 블루투스 캐싱 버그로 기기명이 안 뜰 경우 <code>smartHome.py</code>의 장치명을 <code>ESP_mhy</code>에서 <code>ESP_h1</code>이나 <code>ESP_hoyoung</code> 등 <strong>새로운 기기명</strong>으로 수정해 보세요.
+            </li>
+            <li style="list-style-type: square; margin-bottom: 8px;">
+              <strong>크롬 내부 진단</strong>: Chrome 주소창에 <code>chrome://bluetooth-internals/</code>를 입력하여 접속한 뒤 <strong>Devices</strong> 메뉴에서 스캔 정보가 들어오는지 확인해 보세요.
+            </li>
+            <li>ESP32 기기(<code>ESP_mhy</code>)의 전원이 켜져 있고 MicroPython 코드가 실행 중인지 확인하세요.</li>
+            <li>웹 브라우저의 블루투스가 활성화되어 있는지 확인하세요.</li>
+            <li>주소창 왼쪽의 설정 버튼을 눌러 <strong>블루투스 기기 허용</strong> 상태인지 확인하세요.</li>
+            <li><strong>아이폰(iOS)</strong> 사용자는 Safari가 아닌 <strong>Bluefy 앱</strong>을 사용해야 합니다.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content Wrapper -->
+    <div class="app-content blurred" id="appContent">
+      
+      <!-- Header -->
+      <header>
+        <div class="logo-area">
+          <h1>hoyoung 스마트홈</h1>
+          <span>Mint Glacé Dashboard</span>
+        </div>
+        <div class="status-badge disconnected" id="statusBadge" onclick="toggleConnectOverlay()">
+          <span class="status-indicator"></span>
+          <span id="statusBadgeText">연결 끊김</span>
+        </div>
+      </header>
+
+      <!-- Scrollable Views Container -->
+      <div class="views-container">
+        
+        <!-- Tab 1: Dashboard View -->
+        <div class="view active" id="viewDashboard">
+          
+          <div class="card-title">
+            <span>실시간 센서 정보</span>
+            <button class="btn-action btn-refresh" onclick="refreshSensors()">
+              🔄 새로고침
+            </button>
+          </div>
+
+          <!-- Sensor Card Grid -->
+          <div class="sensor-grid">
+            <div class="sensor-card">
+              <div class="sensor-icon">🌡️</div>
+              <div class="sensor-value" id="tempVal">--</div>
+              <div class="sensor-unit">온도 (Temperature)</div>
+            </div>
+
+            <div class="sensor-card">
+              <div class="sensor-icon">💧</div>
+              <div class="sensor-value" id="humiVal">--</div>
+              <div class="sensor-unit">습도 (Humidity)</div>
+            </div>
+
+            <div class="sensor-card sensor-full-width">
+              <div class="sensor-icon">☀️</div>
+              <div class="sensor-value" id="cdsVal">--</div>
+              <div class="sensor-unit" id="cdsStatus">조도 센서 측정값 (CdS LDR)</div>
+            </div>
+          </div>
+
+          <div class="card-title">기기 연결 상태 요약</div>
+          <div class="status-banner">
+            <div class="status-banner-item">
+              <span class="status-banner-indicator" id="ledStatusInd"></span>
+              <span>전등(LED)</span>
+            </div>
+            <div class="status-banner-item">
+              <span class="status-banner-indicator" id="lcdStatusInd"></span>
+              <span>화면(LCD)</span>
+            </div>
+            <div class="status-banner-item">
+              <span class="status-banner-indicator" id="bleStatusInd"></span>
+              <span>블루투스</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Tab 2: Control View -->
+        <div class="view" id="viewControl">
+          
+          <!-- RGB LED 전등 제어 -->
+          <div class="button-group">
+            <div class="button-group-title">💡 거실 전등 (RGB LED)</div>
+            <button class="btn-action btn-control" id="btnLedOn" onclick="sendCommand('7'); updateLEDStatus(true);">
+              🔆 전등 켜기
+            </button>
+            <button class="btn-action btn-control" id="btnLedOff" onclick="sendCommand('8'); updateLEDStatus(false);">
+              🌑 전등 끄기
+            </button>
+          </div>
+
+          <!-- LCD 화면 백라이트 제어 -->
+          <div class="button-group">
+            <div class="button-group-title">📺 TV 화면 백라이트 (LCD)</div>
+            <button class="btn-action btn-control" id="btnLcdOn" onclick="sendCommand('3'); updateLCDStatus(true);">
+              💡 백라이트 켜기
+            </button>
+            <button class="btn-action btn-control" id="btnLcdOff" onclick="sendCommand('4'); updateLCDStatus(false);">
+              🔌 백라이트 끄기
+            </button>
+          </div>
+
+          <!-- 피에조 부저 멜로디 제어 -->
+          <div class="button-group">
+            <div class="button-group-title">🎵 초인종 사운드 (Buzzer)</div>
+            <button class="btn-action btn-control" onclick="sendCommand('5')">
+              🔔 멜로디 1
+            </button>
+            <button class="btn-action btn-control" onclick="sendCommand('6')">
+              🌟 멜로디 2
+            </button>
+          </div>
+
+          <!-- OLED 디스플레이 캐릭터 제어 -->
+          <div class="button-group">
+            <div class="button-group-title">🖼️ 현관 액자 디스플레이 (OLED)</div>
+            <button class="btn-action btn-control" style="grid-column: span 2;" onclick="sendCommand('9')">
+              🐶 Cinnamoroll 사진 띄우기
+            </button>
+          </div>
+
+        </div>
+
+        <!-- Tab 3: Terminal View -->
+        <div class="view" id="viewTerminal">
+          
+          <div class="card-title">
+            <span>블루투스 디버그 로그</span>
+            <button class="btn-action btn-refresh" onclick="clearTerminalLogs()">
+              🗑️ 로그 초기화
+            </button>
+          </div>
+
+          <div class="terminal-container" id="terminalLogs">
+            <div class="log-line">
+              <span class="log-time">[00:00:00]</span>
+              <span class="log-type sys">SYS</span>
+              <span class="log-msg">앱 대시보드 로드 완료. 블루투스 기기 연결을 대기 중입니다.</span>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Floating Bottom Tab Bar -->
+      <nav class="tab-bar">
+        <button class="tab-item active" onclick="switchView('viewDashboard', this)">
+          <span class="tab-icon">📊</span>
+          <span class="tab-label">모니터</span>
+        </button>
+        <button class="tab-item" onclick="switchView('viewControl', this)">
+          <span class="tab-icon">⚙️</span>
+          <span class="tab-label">제어기</span>
+        </button>
+        <button class="tab-item" onclick="switchView('viewTerminal', this)">
+          <span class="tab-icon">📟</span>
+          <span class="tab-label">터미널</span>
+        </button>
+      </nav>
+
+    </div>
+
+  </div>
+
+  <script>
+    // --- BLE Specification Constants ---
+    const SERVICE_UUID = '6e400001-b5a3-f393-e0a9-e50e24dcca9e'; // Nordic UART Service (NUS)
+    const RX_UUID = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';      // Web -> ESP32 Write
+    const TX_UUID = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';      // ESP32 -> Web Notify
+
+    let bleDevice = null;
+    let rxCharacteristic = null;
+    let txCharacteristic = null;
+    let receivedBuffer = "";
+
+    // --- Tab Navigation ---
+    function switchView(viewId, tabElement) {
+      // Deactivate all views and tab items
+      document.querySelectorAll('.view').forEach(view => view.classList.remove('active'));
+      document.querySelectorAll('.tab-item').forEach(tab => tab.classList.remove('active'));
+      
+      // Activate target view and tab item
+      document.getElementById(viewId).classList.add('active');
+      tabElement.classList.add('active');
+      
+      // Auto-scroll terminal if switched to terminal view
+      if (viewId === 'viewTerminal') {
+        const terminal = document.getElementById('terminalLogs');
+        terminal.scrollTop = terminal.scrollHeight;
+      }
+    }
+
+    // --- Web Bluetooth Connection Logic ---
+    async function connectBLE() {
+      const overlayStatus = document.getElementById('overlayStatus');
+      const scanAllCheckbox = document.getElementById('scanAllCheckbox');
+      const acceptAll = scanAllCheckbox ? scanAllCheckbox.checked : false;
+
+      try {
+        overlayStatus.textContent = "기기 검색 중...";
+        
+        let options = {};
+        if (acceptAll) {
+          options = {
+            acceptAllDevices: true,
+            optionalServices: [SERVICE_UUID]
+          };
+          logTerminal("sys", "필터 없이 주변의 모든 블루투스 기기를 탐색합니다.");
+        } else {
+          options = {
+            filters: [
+              { namePrefix: 'ESP_' },
+              { name: 'ESP_mhy' }
+            ],
+            optionalServices: [SERVICE_UUID]
+          };
+          logTerminal("sys", "필터 조건 적용: namePrefix 'ESP_' 또는 name 'ESP_mhy'.");
+        }
+
+        bleDevice = await navigator.bluetooth.requestDevice(options);
+        
+        bleDevice.addEventListener('gattserverdisconnected', onDisconnected);
+        overlayStatus.textContent = "서버 연결 중...";
+        logTerminal("sys", `기기 발견: ${bleDevice.name}. 연결을 설정하고 있습니다.`);
+        
+        const server = await bleDevice.gatt.connect();
+        overlayStatus.textContent = "서비스 탐색 중...";
+        
+        const service = await server.getPrimaryService(SERVICE_UUID);
+        rxCharacteristic = await service.getCharacteristic(RX_UUID);
+        txCharacteristic = await service.getCharacteristic(TX_UUID);
+        
+        // Start notifications for sensor feedback
+        await txCharacteristic.startNotifications();
+        txCharacteristic.addEventListener('characteristicvaluechanged', handleNotifications);
+        
+        // Connect success
+        logTerminal("sys", "기기 연결 성공. 대시보드를 동기화합니다.");
+        document.getElementById('connectionOverlay').classList.add('hidden');
+        document.getElementById('appContent').classList.remove('blurred');
+        
+        updateConnectionUI(true);
+        
+        // Auto refresh sensor states immediately on connection
+        setTimeout(refreshSensors, 500);
+      } catch (error) {
+        console.error("BLE connection failed:", error);
+        overlayStatus.innerHTML = `연결 실패: ${error.message}<br><small style="color: var(--status-error)">다시 시도하려면 연결 버튼을 누르세요.</small>`;
+        logTerminal("err", "연결 도중 실패가 발생했습니다: " + error.message);
+        updateConnectionUI(false);
+      }
+    }
+
+    function onDisconnected() {
+      logTerminal("err", "블루투스 통신 연결이 해제되었습니다.");
+      document.getElementById('connectionOverlay').classList.remove('hidden');
+      document.getElementById('appContent').classList.add('blurred');
+      document.getElementById('overlayStatus').textContent = "연결 해제됨 (다시 시도)";
+      updateConnectionUI(false);
+    }
+
+    function toggleConnectOverlay() {
+      // Toggle overlay manually if clicked on status badge
+      const overlay = document.getElementById('connectionOverlay');
+      if (overlay.classList.contains('hidden')) {
+        overlay.classList.remove('hidden');
+        document.getElementById('appContent').classList.add('blurred');
+      }
+    }
+
+    function updateConnectionUI(isConnected) {
+      const badge = document.getElementById('statusBadge');
+      const badgeText = document.getElementById('statusBadgeText');
+      const bleInd = document.getElementById('bleStatusInd');
+      
+      if (isConnected) {
+        badge.className = "status-badge connected";
+        badgeText.textContent = "연결됨";
+        bleInd.classList.add('active');
+      } else {
+        badge.className = "status-badge disconnected";
+        badgeText.textContent = "연결 끊김";
+        bleInd.classList.remove('active');
+      }
+    }
+
+    // --- Send Command Utility ---
+    async function sendCommand(char) {
+      if (!rxCharacteristic) {
+        logTerminal("err", "기기가 연결되어 있지 않아 명령을 전송할 수 없습니다.");
+        return;
+      }
+      try {
+        const encoder = new TextEncoder();
+        const data = encoder.encode(char);
+        await rxCharacteristic.writeValue(data);
+        logTerminal("tx", `전송된 명령: '${char}'`);
+      } catch (error) {
+        console.error("Command send error:", error);
+        logTerminal("err", `명령 전송 실패: ${error.message}`);
+      }
+    }
+
+    // --- Sensor Data Retrieval ---
+    async function refreshSensors() {
+      if (!rxCharacteristic) return;
+      
+      // Query Temp and Humi (Sends '1')
+      await sendCommand('1');
+      
+      // Query CdS Light sensor (Sends '2') after 300ms delay to avoid packet collision
+      setTimeout(async () => {
+        await sendCommand('2');
+      }, 300);
+    }
+
+    // --- Receive Notification Handler ---
+    function handleNotifications(event) {
+      const value = event.target.value;
+      const decoder = new TextDecoder('utf-8');
+      const decodedString = decoder.decode(value);
+      
+      receivedBuffer += decodedString;
+      
+      // Split received chunks by line breaks (\n)
+      let lines = receivedBuffer.split('\n');
+      receivedBuffer = lines.pop(); // Keep partial line
+      
+      for (let line of lines) {
+        line = line.trim();
+        if (line.length > 0) {
+          logTerminal("rx", line);
+          parseIncomingData(line);
+        }
+      }
+    }
+
+    // Parse sensor packet output from smartHome.py
+    function parseIncomingData(msg) {
+      // 1. Temperature parsing (Format: "temp : 24")
+      if (msg.includes('temp')) {
+        const tempMatch = msg.match(/temp\s*:\s*(-?\d+)/);
+        if (tempMatch) {
+          document.getElementById('tempVal').textContent = tempMatch[1];
+        }
+      }
+      
+      // 2. Humidity parsing (Format: "humi : 45")
+      if (msg.includes('humi')) {
+        const humiMatch = msg.match(/humi\s*:\s*(\d+)/);
+        if (humiMatch) {
+          document.getElementById('humiVal').textContent = humiMatch[1];
+        }
+      }
+      
+      // 3. CdS Light sensor parsing (Format: purely numeric digits, e.g., "320")
+      if (/^\d+$/.test(msg)) {
+        const cdsVal = parseInt(msg);
+        document.getElementById('cdsVal').textContent = cdsVal;
+        
+        const cdsStatus = document.getElementById('cdsStatus');
+        if (cdsVal > 4000) {
+          cdsStatus.textContent = "조도 센서: 어두움 (Dark)";
+          cdsStatus.style.color = "var(--status-warning)";
+        } else {
+          cdsStatus.textContent = "조도 센서: 밝음 (Bright)";
+          cdsStatus.style.color = "var(--primary-container)";
+        }
+      }
+    }
+
+    // --- Active State Feedback Indicators ---
+    function updateLEDStatus(isOn) {
+      const ind = document.getElementById('ledStatusInd');
+      const btnOn = document.getElementById('btnLedOn');
+      const btnOff = document.getElementById('btnLedOff');
+      
+      if (isOn) {
+        ind.classList.add('active');
+        if(btnOn) btnOn.classList.add('active-on');
+        if(btnOff) btnOff.classList.remove('active-on');
+      } else {
+        ind.classList.remove('active');
+        if(btnOn) btnOn.classList.remove('active-on');
+        if(btnOff) btnOff.classList.add('active-on');
+      }
+    }
+
+    function updateLCDStatus(isOn) {
+      const ind = document.getElementById('lcdStatusInd');
+      const btnOn = document.getElementById('btnLcdOn');
+      const btnOff = document.getElementById('btnLcdOff');
+      
+      if (isOn) {
+        ind.classList.add('active');
+        if(btnOn) btnOn.classList.add('active-on');
+        if(btnOff) btnOff.classList.remove('active-on');
+      } else {
+        ind.classList.remove('active');
+        if(btnOn) btnOn.classList.remove('active-on');
+        if(btnOff) btnOff.classList.add('active-on');
+      }
+    }
+
+    // --- Debug Terminal Logging ---
+    function logTerminal(type, message) {
+      const terminal = document.getElementById('terminalLogs');
+      const logLine = document.createElement('div');
+      logLine.className = 'log-line';
+      
+      // Get current timestamp
+      const now = new Date();
+      const timeStr = `[${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}]`;
+      
+      logLine.innerHTML = `
+        <span class="log-time">${timeStr}</span>
+        <span class="log-type ${type}">${type.toUpperCase()}</span>
+        <span class="log-msg">${escapeHtml(message)}</span>
+      `;
+      
+      terminal.appendChild(logLine);
+      
+      // Keep scroll locked to bottom
+      terminal.scrollTop = terminal.scrollHeight;
+    }
+
+    function clearTerminalLogs() {
+      const terminal = document.getElementById('terminalLogs');
+      terminal.innerHTML = `
+        <div class="log-line">
+          <span class="log-time">[00:00:00]</span>
+          <span class="log-type sys">SYS</span>
+          <span class="log-msg">터미널 로그가 비워졌습니다.</span>
+        </div>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+  </script>
+</body>
+</html>
